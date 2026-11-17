@@ -1,0 +1,9 @@
+build/
+extern/
+*.qmod
+*.qplat
+*.plat
+.venv/
+__pycache__/
+ndkpath.txt
+extern.cmake
