@@ -29,6 +29,9 @@ pc platforms (`.plat`) have to be converted first.
 
 on windows, unzip `void-converter.zip` and drag `.plat` files onto `convert platforms.bat`. first run sets itself up, you just need python 3 installed. then upload the `.qplat` files with modsbeforefriday and restart the game.
 now we also have linux <3
+
+on linux (or mac), run `./convert-platforms.sh file.plat ...`, or with no arguments to convert every `.plat` next to it. same deal, needs python 3.
+
 or run it yourself:
 
 ```
