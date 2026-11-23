@@ -212,6 +212,12 @@ class Converter:
         self.material_index[o.path_id] = len(self.materials) - 1
         return self.material_index[o.path_id]
 
+    def dark_material(self) -> int:
+        if 'dark' not in self.material_index:
+            self.materials.append({'name': 'mirror', 'kind': 'dark', 'shader': '', 'color': [0.0, 0.0, 0.0, 1.0], 'emission': None, 'texture': -1, 'transparent': False})
+            self.material_index['dark'] = len(self.materials) - 1
+        return self.material_index['dark']
+
     def builtin_mesh(self, path_id: int) -> int:
         key = -path_id
         if key in self.mesh_index:
@@ -321,6 +327,15 @@ class Converter:
         elif name == 'TrackRings':
             prefab = self.obj(tt.get('trackLaneRingPrefab'))
             entry['rings'] = {'prefabGo': prefab.path_id if prefab is not None else None, 'count': int(tt.get('ringCount', 10)), 'step': tt.get('ringPositionStep', 2.0), 'rotation': bool(tt.get('useRotationEffect', 0)), 'rotationEvent': int(tt.get('rotationSongEventType', 8)), 'rotationStep': tt.get('rotationStep', 5.0), 'flexy': tt.get('rotationFlexySpeed', 1.0), 'startAngle': tt.get('startupRotationAngle', 0.0), 'startStep': tt.get('startupRotationStep', 10.0)}
+        elif name == 'TrackMirror':
+            entry['materials'] = [self.dark_material()] * max(1, len(entry.get('materials') or []))
+            self.warnings.append(f"{entry['name']}: mirror drawn as dark floor")
+        elif name in ('TextMeshPro', 'TextMeshProUGUI'):
+            entry.pop('mesh', None)
+            entry.pop('materials', None)
+            self.warnings.append(f"{entry['name']}: text skipped")
+        elif name in ('ProBuilderMesh', 'ProBuilderShape', 'PolyShape'):
+            pass
         elif name is not None:
             self.warnings.append(f"{entry['name']}: {name} not supported yet")
 
@@ -490,6 +505,19 @@ def prune_meshes(doc) -> None:
         if o.get('mesh', -1) >= 0:
             o['mesh'] = remap[o['mesh']]
 
+def prune_materials(doc) -> None:
+    used = sorted({m for o in doc['objects'] for m in o.get('materials') or [] if m >= 0})
+    remap = {old: new for new, old in enumerate(used)}
+    doc['materials'] = [doc['materials'][i] for i in used]
+    for o in doc['objects']:
+        if o.get('materials'):
+            o['materials'] = [remap.get(m, -1) for m in o['materials']]
+    tex = sorted({m['texture'] for m in doc['materials'] if m['texture'] >= 0})
+    tremap = {old: new for new, old in enumerate(tex)}
+    doc['textures'] = [doc['textures'][i] for i in tex]
+    for m in doc['materials']:
+        m['texture'] = tremap.get(m['texture'], -1)
+
 def decimate_mesh(m, ratio: float) -> None:
     import pyfqmr
     from scipy.spatial import cKDTree
@@ -588,6 +616,7 @@ def main() -> None:
     before = stats(doc)
     merged = 0 if args.no_merge else merge_static(doc)
     prune_meshes(doc)
+    prune_materials(doc)
     if not args.no_decimate:
         decimate_to_budget(doc, args.budget)
     after = stats(doc)
