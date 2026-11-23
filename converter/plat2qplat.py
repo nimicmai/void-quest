@@ -445,7 +445,7 @@ def merge_static(doc) -> int:
         if not mats:
             continue
         w = world[i]
-        nm = np.linalg.inv(w[:3, :3]).T
+        nm = np.linalg.pinv(w[:3, :3]).T
         v = m['v'].astype(np.float64) @ w[:3, :3].T + w[:3, 3]
         nrm = None
         if m['n'] is not None:
