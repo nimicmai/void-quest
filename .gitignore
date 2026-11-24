@@ -7,3 +7,4 @@ extern/
 __pycache__/
 ndkpath.txt
 extern.cmake
+.tools/
