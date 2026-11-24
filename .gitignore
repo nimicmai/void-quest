@@ -8,3 +8,5 @@ __pycache__/
 ndkpath.txt
 extern.cmake
 .tools/
+qpm_defines.cmake
+toolchain.json
